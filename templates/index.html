@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compra y venta de articulos</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <!-- Leaflet Maps -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- PayPal SDK (sandbox) -->
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=USD" defer></script>
+
+  <link rel="stylesheet" href="/static/css/main.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     SIDEBAR NAV
+════════════════════════════════════════════════════════ -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <span class="logo-icon"></span>
+    <span class="logo-text">Compra y venta
+    </span>
+  </div>
+
+  <ul class="nav-links">
+    <li><a href="#" class="nav-item active" data-section="home">
+      <i class="fas fa-house-chimney"></i><span>Feed</span></a></li>
+    <li><a href="#" class="nav-item" data-section="tienda">
+      <i class="fas fa-store"></i><span>Tienda</span></a></li>
+    <li><a href="#" class="nav-item" data-section="carrito">
+      <i class="fas fa-cart-shopping"></i><span>Carrito</span>
+      <span class="badge" id="cart-badge" style="display:none">0</span></a></li>
+    <li><a href="#" class="nav-item" data-section="streaming">
+      <i class="fas fa-film"></i><span>Streaming</span></a></li>
+    <li><a href="#" class="nav-item" data-section="chat">
+      <i class="fas fa-comments"></i><span>Chat</span></a></li>
+    <li><a href="#" class="nav-item" data-section="mapa">
+      <i class="fas fa-map-location-dot"></i><span>Mapa</span></a></li>
+  </ul>
+
+  <div class="sidebar-bottom">
+    <div id="auth-section">
+      <button class="btn-glass btn-sm" id="btn-login-open">Iniciar sesión</button>
+    </div>
+    <div id="user-mini" style="display:none">
+      <img id="user-avatar-mini" src="/static/img/default_avatar.png" alt="avatar" />
+      <span id="user-name-mini"></span>
+      <button class="btn-ghost btn-sm" id="btn-logout"><i class="fas fa-sign-out-alt"></i></button>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════
+     MAIN CONTENT
+════════════════════════════════════════════════════════ -->
+<main class="main-content" id="main-content">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <button class="btn-ghost sidebar-toggle" id="sidebar-toggle"><i class="fas fa-bars"></i></button>
+    <div class="search-wrap">
+      <i class="fas fa-magnifying-glass"></i>
+      <input type="text" id="search-input" placeholder="Buscar productos, personas..." />
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-glass" id="btn-nuevo-producto" style="display:none">
+        <i class="fas fa-plus"></i> Vender
+      </button>
+    </div>
+  </header>
+
+  <!-- ── SECCIÓN: HOME / FEED ────────────────────────────── -->
+  <section id="section-home" class="section active">
+    <div class="section-grid-home">
+
+      <!-- Feed columna -->
+      <div class="feed-column">
+        <div class="feed-composer glass-card" id="feed-composer" style="display:none">
+          <img id="composer-avatar" src="/static/img/default_avatar.png" alt="tú" />
+          <textarea id="composer-text" placeholder="¿Qué quieres compartir hoy?"></textarea>
+          <button class="btn-primary btn-sm" id="btn-publicar">
+            <i class="fas fa-paper-plane"></i> Publicar
+          </button>
+        </div>
+        <div id="feed-container" class="feed-list">
+          <div class="skeleton-feed"></div>
+          <div class="skeleton-feed"></div>
+          <div class="skeleton-feed"></div>
+        </div>
+      </div>
+
+      <!-- Productos destacados columna -->
+      <aside class="aside-column">
+        <h3 class="aside-title"><i class="fas fa-fire"></i> Destacados</h3>
+        <div id="destacados-container"></div>
+        <h3 class="aside-title" style="margin-top:2rem"><i class="fas fa-users"></i> Comunidad</h3>
+        <div class="stats-grid">
+          <div class="stat-chip"><span class="stat-n" id="stat-productos">—</span><span>Productos</span></div>
+          <div class="stat-chip"><span class="stat-n" id="stat-usuarios">—</span><span>Usuarios</span></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ── SECCIÓN: TIENDA / E-COMMERCE ───────────────────── -->
+  <section id="section-tienda" class="section">
+    <div class="section-header">
+      <h2>Marketplace</h2>
+      <div class="filters-row">
+        <button class="chip active" data-cat="">Todo</button>
+        <button class="chip" data-cat="Electrónica">Electrónica</button>
+        <button class="chip" data-cat="Audio">Audio</button>
+        <button class="chip" data-cat="Computadoras">Computadoras</button>
+        <button class="chip" data-cat="Tablets">Tablets</button>
+        <button class="chip" data-cat="Periféricos">Periféricos</button>
+      </div>
+    </div>
+    <div id="productos-grid" class="productos-grid"></div>
+    <div class="pagination" id="pagination"></div>
+  </section>
+
+  <!-- ── SECCIÓN: CARRITO ───────────────────────────────── -->
+  <section id="section-carrito" class="section">
+    <h2>Tu Carrito</h2>
+    <div class="cart-layout">
+      <div id="cart-items" class="cart-list"></div>
+      <div class="cart-summary glass-card">
+        <h3>Resumen</h3>
+        <div class="summary-line"><span>Subtotal</span><span id="cart-subtotal">$0.00</span></div>
+        <div class="summary-line"><span>Envío</span><span class="text-accent">Gratis</span></div>
+        <div class="summary-line total-line"><span>Total</span><span id="cart-total">$0.00</span></div>
+        <div id="paypal-button-container" class="paypal-wrap"></div>
+        <p class="cart-empty-msg" id="cart-empty-msg">Tu carrito está vacío</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SECCIÓN: STREAMING ─────────────────────────────── -->
+  <section id="section-streaming" class="section">
+    <h2>Streaming</h2>
+    <div class="streaming-hero">
+      <video id="hero-video" autoplay muted loop playsinline poster="https://images.unsplash.com/photo-1593508512255-86ab42a8e620?w=1200">
+        <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" type="video/mp4" />
+      </video>
+      <div class="streaming-overlay">
+        <span class="live-badge"><i class="fas fa-circle"></i> EN VIVO</span>
+        <h2>Big Buck Bunny — Demo Stream</h2>
+        <p>Contenido de demostración · HD · Gratis</p>
+        <button class="btn-primary" id="btn-toggle-video">
+          <i class="fas fa-pause" id="video-icon"></i> Pausar
+        </button>
+      </div>
+    </div>
+    <h3 class="section-subtitle">Catálogo</h3>
+    <div class="streaming-grid">
+      <!-- Cards de contenido estilo Netflix -->
+      <div class="stream-card" data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4">
+        <img src="https://images.unsplash.com/photo-1518281420975-50db6e5d0a97?w=400" alt="Elephants Dream" />
+        <div class="stream-info"><h4>Elephants Dream</h4><span>Animación · 11min</span></div>
+        <button class="btn-play-overlay"><i class="fas fa-play"></i></button>
+      </div>
+      <div class="stream-card" data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4">
+        <img src="https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=400" alt="For Bigger Blazes" />
+        <div class="stream-info"><h4>For Bigger Blazes</h4><span>Acción · 15s</span></div>
+        <button class="btn-play-overlay"><i class="fas fa-play"></i></button>
+      </div>
+      <div class="stream-card" data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4">
+        <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400" alt="Subaru" />
+        <div class="stream-info"><h4>Subaru Outback</h4><span>Autos · 30s</span></div>
+        <button class="btn-play-overlay"><i class="fas fa-play"></i></button>
+      </div>
+      <div class="stream-card" data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4">
+        <img src="https://images.unsplash.com/photo-1454789548928-9efd52dc4031?w=400" alt="Tears of Steel" />
+        <div class="stream-info"><h4>Tears of Steel</h4><span>Sci-Fi · 12min</span></div>
+        <button class="btn-play-overlay"><i class="fas fa-play"></i></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SECCIÓN: CHAT + VIDEOLLAMADA ──────────────────── -->
+  <section id="section-chat" class="section">
+    <div class="chat-layout">
+      <div class="chat-sidebar-rooms">
+        <h3>Chats</h3>
+        <div class="room-list">
+          <div class="room-item active" data-sala="general">
+            <i class="fas fa-hashtag"></i><span>General</span>
+          </div>
+          <div class="room-item" data-sala="ventas">
+            <i class="fas fa-tag"></i><span>Ventas</span>
+          </div>
+          <div class="room-item" data-sala="soporte">
+            <i class="fas fa-headset"></i><span>Soporte</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-main glass-card">
+        <div class="chat-header">
+          <i class="fas fa-hashtag"></i>
+          <span id="chat-sala-nombre">General</span>
+          <button class="btn-video-call" id="btn-videollamada">
+            <i class="fas fa-video"></i> Videollamada
+          </button>
+        </div>
+        <div id="chat-messages" class="chat-messages"></div>
+        <div class="chat-input-wrap" id="chat-input-wrap">
+          <input type="text" id="chat-input" placeholder="Escribe un mensaje... (inicia sesión para chatear)" disabled />
+          <button class="btn-send" id="btn-send-msg" disabled>
+            <i class="fas fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Iframe Jitsi (oculto hasta activarse) -->
+    <div id="jitsi-container" class="jitsi-container" style="display:none">
+      <div class="jitsi-header">
+        <span><i class="fas fa-video"></i> Videollamada activa</span>
+        <button class="btn-ghost" id="btn-close-jitsi"><i class="fas fa-times"></i> Cerrar</button>
+      </div>
+      <iframe id="jitsi-iframe" allow="camera; microphone; fullscreen; display-capture"
+              style="width:100%;height:500px;border:none;border-radius:1rem;"></iframe>
+    </div>
+  </section>
+
+  <!-- ── SECCIÓN: MAPA ──────────────────────────────────── -->
+  <section id="section-mapa" class="section">
+    <h2>Productos Cerca de Ti</h2>
+    <div id="mapa-leaflet" style="height:600px;border-radius:1.5rem;overflow:hidden;"></div>
+  </section>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════════
+     MODAL: LOGIN / REGISTRO
+════════════════════════════════════════════════════════ -->
+<div id="modal-auth" class="modal-overlay" style="display:none">
+  <div class="modal-box glass-card">
+    <button class="modal-close" id="btn-modal-close"><i class="fas fa-times"></i></button>
+    <div class="modal-tabs">
+      <button class="tab-btn active" data-tab="login">Iniciar sesión</button>
+      <button class="tab-btn" data-tab="registro">Registro</button>
+    </div>
+
+    <!-- Login -->
+    <div id="tab-login" class="tab-pane active">
+      <h2>Bienvenido</h2>
+      <label>Email</label>
+      <input type="email" id="login-email" placeholder="tu@email.com" />
+      <label>Contraseña</label>
+      <input type="password" id="login-password" placeholder="••••••••" />
+      <button class="btn-primary w-full" id="btn-do-login">Entrar</button>
+      <p class="helper-text">Demo: admin@marketplace.com / admin123</p>
+    </div>
+
+    <!-- Registro -->
+    <div id="tab-registro" class="tab-pane">
+      <h2>Crear cuenta</h2>
+      <label>Nombre</label>
+      <input type="text" id="reg-nombre" placeholder="Tu nombre" />
+      <label>Email</label>
+      <input type="email" id="reg-email" placeholder="tu@email.com" />
+      <label>Contraseña</label>
+      <input type="password" id="reg-password" placeholder="••••••••" />
+      <button class="btn-primary w-full" id="btn-do-registro">Crear cuenta</button>
+    </div>
+
+    <div id="auth-error" class="error-msg" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     MODAL: CREAR PRODUCTO
+════════════════════════════════════════════════════════ -->
+<div id="modal-producto" class="modal-overlay" style="display:none">
+  <div class="modal-box glass-card">
+    <button class="modal-close" id="btn-close-producto"><i class="fas fa-times"></i></button>
+    <h2>Nuevo Producto</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Nombre</label>
+        <input type="text" id="prod-nombre" placeholder="Ej: iPhone 15 Pro" />
+      </div>
+      <div class="form-group">
+        <label>Precio (USD)</label>
+        <input type="number" id="prod-precio" placeholder="0.00" step="0.01" />
+      </div>
+      <div class="form-group">
+        <label>Stock</label>
+        <input type="number" id="prod-stock" placeholder="1" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Categoría</label>
+        <select id="prod-categoria">
+          <option>General</option>
+          <option>Electrónica</option>
+          <option>Audio</option>
+          <option>Computadoras</option>
+          <option>Tablets</option>
+          <option>Periféricos</option>
+        </select>
+      </div>
+      <div class="form-group full-width">
+        <label>Descripción</label>
+        <textarea id="prod-descripcion" placeholder="Describe tu producto..."></textarea>
+      </div>
+      <div class="form-group full-width">
+        <label>URL de imagen</label>
+        <input type="url" id="prod-imagen" placeholder="https://..." />
+      </div>
+      <div class="form-group full-width">
+        <label>Ubicación</label>
+        <input type="text" id="prod-ubicacion" placeholder="Ciudad, Estado" />
+      </div>
+    </div>
+    <button class="btn-primary w-full" id="btn-guardar-producto">
+      <i class="fas fa-check"></i> Publicar producto
+    </button>
+    <div id="prod-error" class="error-msg" style="display:none"></div>
+  </div>
+</div>
+
+<!-- Toast notificaciones -->
+<div id="toast-container"></div>
+
+<!-- Scripts -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/js/script.js"></script>
+</body>
+</html>
